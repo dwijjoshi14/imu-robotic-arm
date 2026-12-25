@@ -32,8 +32,14 @@ The servo angle map is a demo choice until the arm geometry is built: base is
 
 ## Run it in Wokwi
 
-There is no public Wokwi link yet: Wokwi needs a signed in account to save a
-project. To run the files right now:
+[![Run in Wokwi](https://img.shields.io/badge/Wokwi-Run%20the%20arm-0091DD?style=flat-square)](https://wokwi.com/projects/484357180806489089)
+
+**Run the public project:** https://wokwi.com/projects/484357180806489089
+
+This is a real Wokwi circuit you can press play on. Open the link and press the
+green Start button; the wiring and sketch are already loaded.
+
+To run the same files yourself in a blank Wokwi project:
 
 1. Open a Blue Pill project in Wokwi, for example the STM32 servo sample:
    https://wokwi.com/projects/442320084347961345
