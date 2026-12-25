@@ -40,36 +40,27 @@ Physical arm movement
 | SG90 Servos × 3 | 3-DOF arm joints |
 | 5V BEC / LiPo | Servo power rail |
 
-## Run it online in Wokwi
-
-A real, runnable Wokwi circuit lives in [`wokwi/`](wokwi/). It runs on the STM32F103C8T6 Blue Pill with an MPU6050, three SG90 servos and the serial monitor.
-
-[![IMU arm running in Wokwi](wokwi/simulation.png)](wokwi/README.md)
-
-Since `src/main.cpp` is currently a 286 byte blink sketch and `platformio.ini` is empty, `wokwi/sketch.ino` is the first working reference firmware for the design. It implements the 200 Hz sensor step, the complementary filter and the 50 Hz servo step, with a raw ring buffer of 8 samples and a newest angle handoff.
+## Live demo: run it in Wokwi
 
 [![Run in Wokwi](https://img.shields.io/badge/Wokwi-Run%20the%20arm-0091DD?style=flat-square)](https://wokwi.com/projects/484357180806489089)
 
 **Run it in Wokwi:** https://wokwi.com/projects/484357180806489089
 
-This is a real Wokwi circuit you can press play on. It runs on an STM32F103C8T6 Blue Pill with an MPU6050 and three SG90 servos. Open the link and press the green Start button.
+This is a real Wokwi circuit you can press play on. It runs on an STM32F103C8T6 Blue Pill with an MPU6050 on PB6 and PB7 and three SG90 servos on PA6, PA7 and PB0. Press the green Start button, then click the MPU6050 part and change `accelX`, `accelY`, `rotationX` or `rotationY`. The arm follows and the serial monitor prints roll, pitch and the three servo angles.
 
-**What to try:**
-1. Press Start, then click the MPU6050 part and change `accelX`, `accelY`, `rotationX` or `rotationY`.
-2. The arm follows and the serial monitor prints roll, pitch and servo angles.
-3. The same files are in [`wokwi/`](wokwi/) if you want to run them in Wokwi for VS Code or the Wokwi CLI.
+[![IMU arm running in Wokwi](wokwi/simulation.png)](https://wokwi.com/projects/484357180806489089)
 
-**What was verified in Wokwi:**
 - `accelX 2 g`: serial shows `roll 0.0 pitch -63.4 | base 90 shoulder 30 elbow 60`.
 - `accelY 1.5 g`: serial shows `roll 56.3 pitch -0.0 | base 146 shoulder 90 elbow 118`.
 - The sketch compiles for the Blue Pill in Arduino CLI (31,048 bytes flash, 1,936 bytes RAM).
 
-**Honest notes:**
-- Wokwi's STM32F103 model does not run the standard STM32duino FreeRTOS task switch (a minimal task is created but never runs after `vTaskStartScheduler()`). The Wokwi build therefore runs the same three steps from `loop()` on a millisecond timer. The repo still targets FreeRTOS on real hardware.
-- The repo had no pin map, so the Wokwi build chooses one: MPU6050 SCL PB6 / SDA PB7 / VCC 3V3; servos base PA6, shoulder PA7, elbow PB0 with V+ on 5V; serial PA9 TX / PA10 RX.
-- The servo angle map is a demo choice until the arm geometry is built. See [`wokwi/README.md`](wokwi/README.md) for the wiring table and notes.
+**What is real:** the Wokwi project is a real runnable circuit with the reference firmware in [`wokwi/sketch.ino`](wokwi/sketch.ino): a 200 Hz sensor step, the complementary filter, a 50 Hz servo step, a raw ring buffer of 8 samples and a newest angle handoff.
 
-Portfolio story: [IMU Robotic Arm](https://dwijjoshi14.github.io/#/work/imu-robotic-arm)
+**What is simulated:** the MPU6050 readings come from Wokwi's part model, and the arm is represented by three servos and serial telemetry, not a physical arm. Wokwi's STM32F103 model does not run the STM32duino FreeRTOS task switch, so the Wokwi build runs the same three steps from `loop()` on a millisecond timer. The repo still targets FreeRTOS on real hardware.
+
+**Honest notes:** `src/main.cpp` is still a 286 byte blink sketch and `platformio.ini` is empty, so `wokwi/sketch.ino` is the first working reference firmware for the design. The repo had no pin map, so the Wokwi build chooses one: MPU6050 SCL PB6 / SDA PB7 / VCC 3V3; servos base PA6, shoulder PA7, elbow PB0 with V+ on 5V; serial PA9 TX / PA10 RX. The servo angle map is a demo choice until the arm geometry is built. See [`wokwi/README.md`](wokwi/README.md) for the wiring table and the full notes. The same files are in [`wokwi/`](wokwi/) to run in Wokwi for VS Code or the Wokwi CLI.
+
+Story page: https://dwijjoshi14.github.io/#/work/imu-robotic-arm · Portfolio: https://dwijjoshi14.github.io/
 
 ## Build & flash
 
