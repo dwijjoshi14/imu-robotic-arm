@@ -40,6 +40,34 @@ Physical arm movement
 | SG90 Servos × 3 | 3-DOF arm joints |
 | 5V BEC / LiPo | Servo power rail |
 
+## Run it online in Wokwi
+
+A real, runnable Wokwi circuit lives in [`wokwi/`](wokwi/). It runs on the STM32F103C8T6 Blue Pill with an MPU6050, three SG90 servos and the serial monitor.
+
+[![IMU arm running in Wokwi](wokwi/simulation.png)](wokwi/README.md)
+
+Since `src/main.cpp` is currently a 286 byte blink sketch and `platformio.ini` is empty, `wokwi/sketch.ino` is the first working reference firmware for the design. It implements the 200 Hz sensor step, the complementary filter and the 50 Hz servo step, with a raw ring buffer of 8 samples and a newest angle handoff.
+
+**Run steps:**
+1. Open a Blue Pill project in Wokwi, for example the [STM32 servo sample](https://wokwi.com/projects/442320084347961345).
+2. Copy `wokwi/sketch.ino` into the `.ino` tab and `wokwi/diagram.json` into the diagram tab.
+3. Open the file menu (three dots next to the tabs) and upload `wokwi/libraries.txt` (lists `Servo`; `Wire` ships with the STM32 core).
+4. Press Start, then click the MPU6050 part and change `accelX`, `accelY`, `rotationX` or `rotationY`. The arm follows and the serial monitor prints roll, pitch and servo angles.
+
+**What was verified in Wokwi:**
+- `accelX 2 g`: serial shows `roll 0.0 pitch -63.4 | base 90 shoulder 30 elbow 60`.
+- `accelY 1.5 g`: serial shows `roll 56.3 pitch -0.0 | base 146 shoulder 90 elbow 118`.
+- The sketch compiles for the Blue Pill in Arduino CLI (31,048 bytes flash, 1,936 bytes RAM).
+
+**Honest notes:**
+- Wokwi's STM32F103 model does not run the standard STM32duino FreeRTOS task switch (a minimal task is created but never runs after `vTaskStartScheduler()`). The Wokwi build therefore runs the same three steps from `loop()` on a millisecond timer. The repo still targets FreeRTOS on real hardware.
+- The repo had no pin map, so the Wokwi build chooses one: MPU6050 SCL PB6 / SDA PB7 / VCC 3V3; servos base PA6, shoulder PA7, elbow PB0 with V+ on 5V; serial PA9 TX / PA10 RX.
+- The servo angle map is a demo choice until the arm geometry is built. See [`wokwi/README.md`](wokwi/README.md) for the wiring table and notes.
+
+Wokwi has no public link for this project yet because it needs a signed in Wokwi account to save. Add the saved link here once it is published.
+
+Portfolio story: [IMU Robotic Arm](https://dwijjoshi14.github.io/#/work/imu-robotic-arm)
+
 ## Build & flash
 
 ```bash
@@ -52,8 +80,8 @@ make sim && ./build/arm_sim
 
 ## Status
 
-- [x] FreeRTOS task structure
-- [x] I2C MPU-6050 driver
-- [x] Complementary filter implementation
+- [x] FreeRTOS task structure (design)
+- [x] Wokwi reference build: MPU-6050 I2C driver, complementary filter, serial telemetry and servo output
+- [ ] FreeRTOS firmware in `src/` (current `src/main.cpp` is a blink)
 - [ ] Servo calibration & end-stop limits
-- [ ] Serial telemetry / debug overlay
+- [ ] Physical arm bring up

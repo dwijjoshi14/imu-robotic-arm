@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "author": "Dwij Joshi",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-stm32-bluepill", "id": "stm32", "top": 0, "left": -300, "attrs": {} },
+    { "type": "wokwi-mpu6050", "id": "imu1", "top": -170, "left": 40, "attrs": { "accelX": "0", "accelY": "0", "accelZ": "1", "rotationX": "0", "rotationY": "0", "rotationZ": "0" } },
+    { "type": "wokwi-servo", "id": "servoBase", "top": -190, "left": 270, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servoShoulder", "top": -70, "left": 270, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servoElbow", "top": 50, "left": 270, "attrs": {} },
+    { "type": "wokwi-text", "id": "note1", "top": 230, "left": -290, "attrs": { "text": "IMU robotic arm: click the MPU6050 part and change accelX, accelY, rotationX or rotationY while running.\nServos: base PA6, shoulder PA7, elbow PB0. MPU6050: SCL PB6, SDA PB7. Serial: PA9 TX, PA10 RX." } }
+  ],
+  "connections": [
+    [ "imu1:VCC", "stm32:3V3.1", "red", [] ],
+    [ "imu1:GND", "stm32:GND.1", "black", [] ],
+    [ "imu1:SCL", "stm32:B6", "blue", [] ],
+    [ "imu1:SDA", "stm32:B7", "yellow", [] ],
+    [ "servoBase:V+", "stm32:5V.1", "red", [] ],
+    [ "servoBase:GND", "stm32:GND.2", "black", [] ],
+    [ "servoBase:PWM", "stm32:A6", "orange", [] ],
+    [ "servoShoulder:V+", "stm32:5V.1", "red", [] ],
+    [ "servoShoulder:GND", "stm32:GND.3", "black", [] ],
+    [ "servoShoulder:PWM", "stm32:A7", "orange", [] ],
+    [ "servoElbow:V+", "stm32:5V.1", "red", [] ],
+    [ "servoElbow:GND", "stm32:GND.3", "black", [] ],
+    [ "servoElbow:PWM", "stm32:B0", "orange", [] ],
+    [ "stm32:A9", "$serialMonitor:RX", "green", [] ],
+    [ "stm32:A10", "$serialMonitor:TX", "green", [] ]
+  ],
+  "dependencies": {}
+}

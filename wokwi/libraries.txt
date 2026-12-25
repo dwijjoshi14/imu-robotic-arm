@@ -1,0 +1,5 @@
+# Wokwi Library List
+# See https://docs.wokwi.com/guides/libraries
+# Wire ships with the STM32 Arduino core. Servo comes from Library Manager.
+# This Wokwi build uses a cooperative scheduler, so no RTOS library is needed.
+Servo

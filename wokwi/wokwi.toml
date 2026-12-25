@@ -1,0 +1,9 @@
+# Wokwi for VS Code and Wokwi CLI configuration.
+# The browser project uses sketch.ino, diagram.json and libraries.txt directly.
+# For VS Code, build the sketch for the Blue Pill first:
+#   arduino-cli compile --fqbn STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8 --output-dir build .
+# then start Wokwi with this file.
+[wokwi]
+version = 1
+firmware = "build/sketch.ino.hex"
+elf = "build/sketch.ino.elf"
