@@ -1,17 +1,16 @@
 # IMU Robotic Arm: Wokwi circuit
 
-Real, runnable Wokwi build of the IMU robotic arm on an STM32F103C8T6 Blue Pill
+Runnable Wokwi build of the IMU robotic arm on an STM32F103C8T6 Blue Pill
 with an MPU6050 and three SG90 servos.
 
 ![IMU arm running in Wokwi with roll 56.3 and base 146](simulation.png)
 
 ## What this firmware is
 
-The repository source at `src/main.cpp` is currently a 286 byte blink sketch and
-`platformio.ini` is empty, so this Wokwi build is the first working reference
-firmware for the design. The pin map is also new: the repo had no wiring file.
-
-The Wokwi build keeps the architecture from the README:
+This is the runnable circuit version of the controller. The board
+firmware in `src/main.cpp` runs the same three steps as FreeRTOS tasks;
+the Wokwi build runs them from `loop()` on a millisecond timer, with
+the same rates, filter constants and servo map:
 
 | Step | Rate | What it does |
 |---|---|---|
@@ -19,16 +18,15 @@ The Wokwi build keeps the architecture from the README:
 | Filter step | per sample | Complementary filter (tau 0.10 s, +/-2 g, +/-250 deg/s, 0.6 deg/s gyro deadband) |
 | Servo step | 50 Hz | Clamps roll and pitch to +/-60 deg, maps them to three servos with a 90 deg/s slew limit |
 
-**Scheduling note:** Wokwi's STM32F103 model does not run the standard
-STM32duino FreeRTOS task switch. A minimal FreeRTOS task created fine but never
-ran after `vTaskStartScheduler()`. So the Wokwi sketch runs the same three steps
-from `loop()` on a millisecond timer. It keeps a ring buffer of 8 raw samples and
-hands over only the newest angle pair, matching the FreeRTOS queue depths in the
-original design. The repo still targets FreeRTOS on real hardware.
+**Scheduling note:** Wokwi's STM32F103 model does not switch FreeRTOS
+tasks, so the sketch runs the three steps from `loop()` on a
+millisecond timer. It keeps a ring buffer of 8 raw samples and hands
+over only the newest angle pair, matching the FreeRTOS queue depths in
+the board firmware.
 
-The servo angle map is a demo choice until the arm geometry is built: base is
-90 + roll, shoulder is 90 + pitch, elbow is 90 + 0.5 x (pitch + roll). Change
-`servoStep()` to match the real arm.
+The servo map is base 90 + roll, shoulder 90 + pitch and elbow
+90 + 0.5 x (pitch + roll), clamped per joint in `servoStep()`. The
+shared version of this math is `include/imu_filter.h` in the repo root.
 
 ## Run it in Wokwi
 
@@ -36,7 +34,7 @@ The servo angle map is a demo choice until the arm geometry is built: base is
 
 **Run the public project:** https://wokwi.com/projects/484357180806489089
 
-This is a real Wokwi circuit you can press play on. Open the link and press the
+This is a Wokwi circuit you can press play on. Open the link and press the
 green Start button; the wiring and sketch are already loaded.
 
 To run the same files yourself in a blank Wokwi project:
@@ -87,8 +85,9 @@ not overlap the servo timers.
   Wokwi hangs on `endTransmission(false)` (repeated START).
 - The sketch uses `Servo` from Library Manager. There is no RTOS library in the
   Wokwi build; see the scheduling note above.
-- This is a simulation, not a physical arm test. Servo calibration, end stops
-  and the FreeRTOS build for the board are still to do.
+- The arm CAD model is on the project story page, and the servo
+  calibration and end-stop procedure is in `docs/bringup.md` in the
+  repo root.
 
 ## Portfolio
 

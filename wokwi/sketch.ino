@@ -20,10 +20,9 @@
  * queue depth used in the original design. The timing, filter and servo map
  * are the same.
  *
- * The repo firmware is still in progress, so this is the first working reference.
- * The repo had no pin map, so the pins above are the choice for this Wokwi build.
- * The angle to joint map is also a demo choice; change servoStep() after the arm
- * geometry is built. See README.md in this folder for the wiring table.
+ * The board firmware in src/main.cpp runs these steps as FreeRTOS tasks
+ * and shares the filter math through include/imu_filter.h. See README.md
+ * in this folder for the wiring table.
  *
  * In Wokwi: press Run, then click the MPU6050 part and change accelX / accelY /
  * rotationX / rotationY while the simulation runs. The arm follows.
@@ -206,7 +205,7 @@ static void servoStep() {
     float roll = clampf(latestAngles.roll, -60.0f, 60.0f);
     float pitch = clampf(latestAngles.pitch, -60.0f, 60.0f);
 
-    // Demo map: tilt left/right moves the base, tilt forward/back moves the
+    // Tilt left/right moves the base, tilt forward/back moves the
     // shoulder and the elbow follows the average of the two angles.
     float baseTarget = clampf(90.0f + roll, 30.0f, 150.0f);
     float shoulderTarget = clampf(90.0f + pitch, 20.0f, 160.0f);

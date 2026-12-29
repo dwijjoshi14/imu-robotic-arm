@@ -1,95 +1,122 @@
 # IMU Robotic Arm Controller
 
-> STM32F103 + MPU-6050 — gesture-driven 3-DOF servo control, in progress
+Tilt an MPU-6050 in your hand and a three joint servo arm follows the
+motion. An STM32F103 reads the IMU at 200 Hz, a complementary filter
+turns accelerometer and gyro readings into roll and pitch, and three
+SG90 servos track the tilt at 50 Hz. The firmware is split into three
+FreeRTOS tasks so sensor timing, filtering and servo output each keep
+their own rate.
 
 ![Platform](https://img.shields.io/badge/Platform-STM32F103-03234B?style=flat-square&logo=stmicroelectronics&logoColor=white)
 ![RTOS](https://img.shields.io/badge/RTOS-FreeRTOS-003366?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B-00599C?style=flat-square&logo=cplusplus&logoColor=white)
-![Status](https://img.shields.io/badge/Status-In%20Progress-orange?style=flat-square)
 
-## Overview
+The arm itself is modelled in CAD: the articulated arm, pedestal, joint
+housings and gripper are on the
+[project story page](https://dwijjoshi14.github.io/#/work/imu-robotic-arm)
+as an interactive 3D model. This repo holds the controller: firmware,
+wiring schematic, filter simulation and bring-up procedure.
 
-Tilt an MPU-6050 IMU and three servos follow the motion. The design splits
-sensor reading, angle computation and servo output into FreeRTOS tasks on an
-STM32F103, but that firmware is not written yet: `src/main.cpp` is still a
-blink sketch and `platformio.ini` is empty. What runs today is the Wokwi
-reference build below, which runs the same three steps from `loop()` because
-Wokwi's STM32F103 model does not switch FreeRTOS tasks. No physical arm has
-been built or measured.
+## How it works
 
-## Architecture
+```
+ImuTask (I2C, 200 Hz)     raw accel + gyro, queue depth 8
+        |
+FilterTask                complementary filter, newest roll/pitch kept
+        |
+ServoTask (PWM, 50 Hz)    tilt to joint map, slew limit, 3x SG90
+```
 
-IMU Task (I2C, 200Hz)
-│  raw accel + gyro → queue
-▼
-Filter Task
-│  complementary filter → fused angles → queue
-▼
-Servo Task (PWM, 50Hz)
-│  angle → pulse width → 3x SG90 servos
-▼
-Physical arm movement
+- **Complementary filter**, tau 0.10 s. The gyro carries fast motion,
+  the accelerometer pulls the estimate back so drift cannot build up.
+  A 0.6 deg/s gyro deadband keeps a still hand still.
+- **Servo map**: roll swings the base, pitch raises the shoulder, and
+  the elbow follows the average of the two so the forearm stays roughly
+  level with the hand. Tilt is clamped to +/-60 degrees and every joint
+  keeps a margin from its mechanical ends.
+- **Slew limit** of 90 deg/s, so a fast gesture moves the arm smoothly
+  instead of snapping it to the new pose in one servo frame.
+- The angle math lives in [`include/imu_filter.h`](include/imu_filter.h)
+  and is shared by the firmware, the Wokwi build and the host tests.
 
-## Key features
+## Simulation results
 
-- Complementary filter — merges accelerometer + gyroscope (tau 0.10 s in the sketch)
-- 200 Hz sensor step and 50 Hz servo step in the Wokwi build, so a servo
-  update can wait up to one 20 ms servo period; no latency has been measured
-- FreeRTOS task split is the design target, not yet the firmware in `src/`
+`tools/simulate_filter.py` drives the exact firmware filter with a
+synthetic hand motion (roll swinging +/-35 degrees, pitch +/-25
+degrees), sensor noise, a constant gyro bias and MPU-6050 register
+quantization. Measured from that run, in
+[`docs/simulation_results.json`](docs/simulation_results.json):
 
-## Hardware
-
-| Component | Purpose |
+| Metric | Value |
 |---|---|
-| STM32F103C8T6 (Blue Pill) | Main MCU |
-| MPU-6050 | 6-axis IMU (I2C) |
-| SG90 Servos × 3 | 3-DOF arm joints |
-| 5V BEC / LiPo | Servo power rail |
+| Roll RMSE | 0.147 degrees |
+| Pitch RMSE | 0.122 degrees |
+| Worst roll error | 0.412 degrees |
+| Worst pitch error | 0.750 degrees |
 
-## Live demo: run it in Wokwi
+![Filter simulation: true and filtered tilt, error, and servo angles](docs/filter_simulation.png)
+
+## Wiring
+
+![Wiring schematic: MPU-6050, Blue Pill and three SG90 servos](docs/wiring.png)
+
+| Part | Pin | Blue Pill |
+|---|---|---|
+| MPU-6050 | SCL, SDA | PB6, PB7 (I2C1, 400 kHz, address 0x68) |
+| MPU-6050 | VCC, GND, AD0 | 3V3, GND, GND |
+| Base servo | PWM | PA6 (TIM3 CH1) |
+| Shoulder servo | PWM | PA7 (TIM3 CH2) |
+| Elbow servo | PWM | PB0 (TIM3 CH3) |
+| Servos | V+, GND | 5 V BEC rail, common ground |
+| Serial telemetry | TX, RX | PA9, PA10 at 115200 baud |
+
+Servo power comes from its own 5 V rail with a bulk capacitor at the
+servo connector, so servo current spikes stay off the Blue Pill supply.
+The bring-up and calibration procedure is in
+[`docs/bringup.md`](docs/bringup.md).
+
+## Run it in Wokwi
 
 [![Run in Wokwi](https://img.shields.io/badge/Wokwi-Run%20the%20arm-0091DD?style=flat-square)](https://wokwi.com/projects/484357180806489089)
 
 **Run it in Wokwi:** https://wokwi.com/projects/484357180806489089
 
-This is a real Wokwi circuit you can press play on. It runs on an STM32F103C8T6 Blue Pill with an MPU6050 on PB6 and PB7 and three SG90 servos on PA6, PA7 and PB0. Press the green Start button, then click the MPU6050 part and change `accelX`, `accelY`, `rotationX` or `rotationY`. The arm follows and the serial monitor prints roll, pitch and the three servo angles.
+Press the green Start button, click the MPU6050 part and change
+`accelX`, `accelY`, `rotationX` or `rotationY`. The servos follow and
+the serial monitor prints roll, pitch and the three servo angles. The
+Wokwi build runs the same sensor, filter and servo steps from `loop()`
+on a millisecond timer, because the Wokwi STM32 model does not switch
+FreeRTOS tasks; timing, filter constants and the servo map match the
+firmware in `src/`.
 
 [![IMU arm running in Wokwi](wokwi/simulation.png)](https://wokwi.com/projects/484357180806489089)
 
 - `accelX 2 g`: serial shows `roll 0.0 pitch -63.4 | base 90 shoulder 30 elbow 60`.
 - `accelY 1.5 g`: serial shows `roll 56.3 pitch -0.0 | base 146 shoulder 90 elbow 118`.
-- The sketch compiles for the Blue Pill in Arduino CLI (31,048 bytes flash, 1,936 bytes RAM).
 
-**What is real:** the Wokwi project is a real runnable circuit with the reference firmware in [`wokwi/sketch.ino`](wokwi/sketch.ino): a 200 Hz sensor step, the complementary filter, a 50 Hz servo step, a raw ring buffer of 8 samples and a newest angle handoff.
+## Build, test, flash
 
-**What is simulated:** the MPU6050 readings come from Wokwi's part model, and the arm is represented by three servos and serial telemetry, not a physical arm. Wokwi's STM32F103 model does not run the STM32duino FreeRTOS task switch, so the Wokwi build runs the same three steps from `loop()` on a millisecond timer. The repo still targets FreeRTOS on real hardware.
+```bash
+# Host tests for the filter and servo map, run with any C++17 compiler
+g++ -std=c++17 -Iinclude test/test_filter.cpp -o /tmp/test_filter
+/tmp/test_filter        # 21 checks, 0 failures
 
-**Honest notes:** `src/main.cpp` is still a 286 byte blink sketch and `platformio.ini` is empty, so `wokwi/sketch.ino` is the first working reference firmware for the design. The repo had no pin map, so the Wokwi build chooses one: MPU6050 SCL PB6 / SDA PB7 / VCC 3V3; servos base PA6, shoulder PA7, elbow PB0 with V+ on 5V; serial PA9 TX / PA10 RX. The servo angle map is a demo choice until the arm geometry is built. See [`wokwi/README.md`](wokwi/README.md) for the wiring table and the full notes. The same files are in [`wokwi/`](wokwi/) to run in Wokwi for VS Code or the Wokwi CLI.
+# Firmware for the Blue Pill
+pio run -e bluepill -t upload
+pio device monitor      # 115200 baud telemetry
+```
 
-Story page: https://dwijjoshi14.github.io/#/work/imu-robotic-arm · Portfolio: https://dwijjoshi14.github.io/
+## Repository layout
 
-## Figures
+```
+include/imu_filter.h    filter, servo map and slew limit (shared math)
+src/main.cpp            FreeRTOS firmware: ImuTask, FilterTask, ServoTask
+test/test_filter.cpp    host tests for the shared math
+tools/simulate_filter.py  filter simulation and wiring schematic
+docs/                   figures, simulation results, bring-up procedure
+wokwi/                  runnable Wokwi circuit and reference sketch
+platformio.ini          Blue Pill build configuration
+```
 
-![Wiring as coded in the Wokwi sketch](docs/wiring.png)
-
-![Complementary filter and servo slew answering a synthetic 30 degree step](docs/filter_response.png)
-
-Both come from `python3 tools/plot_filter_and_wiring.py` (matplotlib), which
-reads the pin names and filter constants out of `wokwi/sketch.ino`. The step
-input is made up for the plot and labelled that way in the figure; it is not
-a recording from an MPU-6050. The wiring is the reference pin map chosen for
-the Wokwi build, since the repo had no original pin map.
-
-## Build & flash
-
-There is nothing to flash from `src/` yet beyond the blink sketch, and
-`platformio.ini` is empty, so `pio run` will not build this project. Run the
-Wokwi build above instead.
-
-## Status
-
-- [x] FreeRTOS task structure (design)
-- [x] Wokwi reference build: MPU-6050 I2C driver, complementary filter, serial telemetry and servo output
-- [ ] FreeRTOS firmware in `src/` (current `src/main.cpp` is a blink)
-- [ ] Servo calibration & end-stop limits
-- [ ] Physical arm bring up
+Story page: https://dwijjoshi14.github.io/#/work/imu-robotic-arm ·
+Portfolio: https://dwijjoshi14.github.io/

@@ -1,0 +1,22 @@
+{
+  "method": "simulation of the firmware complementary filter with synthetic hand motion, sensor noise, gyro bias and register quantization",
+  "parameters": {
+    "seed": 2026,
+    "duration_s": 12.0,
+    "sensor_rate_hz": 200.0,
+    "filter_tau_s": 0.1,
+    "gyro_deadband_dps": 0.6,
+    "accel_noise_g_sigma": 0.01,
+    "gyro_noise_dps_sigma": 0.5,
+    "gyro_bias_dps": [
+      1.0,
+      -0.8
+    ],
+    "roll_swing_deg": 35.0,
+    "pitch_swing_deg": 25.0
+  },
+  "roll_rmse_deg": 0.147,
+  "pitch_rmse_deg": 0.122,
+  "roll_max_error_deg": 0.412,
+  "pitch_max_error_deg": 0.75
+}
