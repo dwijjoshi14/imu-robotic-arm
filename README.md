@@ -1,6 +1,6 @@
 # IMU Robotic Arm Controller
 
-> STM32 + FreeRTOS + MPU-6050 — gesture-driven 3-DOF servo control with real-time angle filtering
+> STM32F103 + MPU-6050 — gesture-driven 3-DOF servo control, in progress
 
 ![Platform](https://img.shields.io/badge/Platform-STM32F103-03234B?style=flat-square&logo=stmicroelectronics&logoColor=white)
 ![RTOS](https://img.shields.io/badge/RTOS-FreeRTOS-003366?style=flat-square)
@@ -9,7 +9,13 @@
 
 ## Overview
 
-Tilt an MPU-6050 IMU and a 3-DOF servo arm mirrors the motion in real time. The firmware runs on STM32F103 under FreeRTOS - sensor reading, angle computation, and servo output each run in dedicated tasks, communicating via queues.
+Tilt an MPU-6050 IMU and three servos follow the motion. The design splits
+sensor reading, angle computation and servo output into FreeRTOS tasks on an
+STM32F103, but that firmware is not written yet: `src/main.cpp` is still a
+blink sketch and `platformio.ini` is empty. What runs today is the Wokwi
+reference build below, which runs the same three steps from `loop()` because
+Wokwi's STM32F103 model does not switch FreeRTOS tasks. No physical arm has
+been built or measured.
 
 ## Architecture
 
@@ -26,10 +32,10 @@ Physical arm movement
 
 ## Key features
 
-- Complementary filter — merges accelerometer + gyroscope for drift-free angle estimation
-- Sub-10ms end-to-end latency (sensor read → servo response)
-- FreeRTOS task isolation — sensor failure doesn't crash servo output
-- POSIX simulation layer — full logic testable on Linux before flashing
+- Complementary filter — merges accelerometer + gyroscope (tau 0.10 s in the sketch)
+- 200 Hz sensor step and 50 Hz servo step in the Wokwi build, so a servo
+  update can wait up to one 20 ms servo period; no latency has been measured
+- FreeRTOS task split is the design target, not yet the firmware in `src/`
 
 ## Hardware
 
@@ -62,15 +68,23 @@ This is a real Wokwi circuit you can press play on. It runs on an STM32F103C8T6 
 
 Story page: https://dwijjoshi14.github.io/#/work/imu-robotic-arm · Portfolio: https://dwijjoshi14.github.io/
 
+## Figures
+
+![Wiring as coded in the Wokwi sketch](docs/wiring.png)
+
+![Complementary filter and servo slew answering a synthetic 30 degree step](docs/filter_response.png)
+
+Both come from `python3 tools/plot_filter_and_wiring.py` (matplotlib), which
+reads the pin names and filter constants out of `wokwi/sketch.ino`. The step
+input is made up for the plot and labelled that way in the figure; it is not
+a recording from an MPU-6050. The wiring is the reference pin map chosen for
+the Wokwi build, since the repo had no original pin map.
+
 ## Build & flash
 
-```bash
-# Using PlatformIO
-pio run --target upload
-
-# Linux POSIX simulation
-make sim && ./build/arm_sim
-```
+There is nothing to flash from `src/` yet beyond the blink sketch, and
+`platformio.ini` is empty, so `pio run` will not build this project. Run the
+Wokwi build above instead.
 
 ## Status
 
