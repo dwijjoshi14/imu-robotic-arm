@@ -1,5 +1,5 @@
 {
-  "method": "simulation of the firmware complementary filter with synthetic hand motion, sensor noise, gyro bias and register quantization",
+  "method": "simulation of the firmware complementary filter with simulated hand motion, sensor noise, gyro bias and register quantization",
   "parameters": {
     "seed": 2026,
     "duration_s": 12.0,

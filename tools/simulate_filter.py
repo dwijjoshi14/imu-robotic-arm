@@ -3,7 +3,7 @@
 
 The simulation drives the exact complementary filter from
 include/imu_filter.h (tau 0.10 s, 200 Hz, 0.6 deg/s gyro deadband,
-16384 LSB/g, 131 LSB per deg/s) with a synthetic hand motion: roll and
+16384 LSB/g, 131 LSB per deg/s) with a simulated hand motion: roll and
 pitch follow smooth swings, the accelerometer sees gravity rotated by
 that tilt, and the gyro sees the tilt rate. Sensor noise and a constant
 gyro bias are added with a fixed seed, and every sample is quantized to
@@ -124,7 +124,7 @@ def run_simulation():
     err_pitch = np.array(filt_pitch) - np.array(true_pitch)
     results = {
         "method": "simulation of the firmware complementary filter with "
-                  "synthetic hand motion, sensor noise, gyro bias and "
+                  "simulated hand motion, sensor noise, gyro bias and "
                   "register quantization",
         "parameters": {
             "seed": SEED, "duration_s": DURATION_S,
@@ -154,7 +154,7 @@ def simulation_figure(data):
     axes[0].plot(times, fp, color="#c55a11", lw=1.6, label="filtered pitch")
     axes[0].set_ylabel("tilt (deg)")
     axes[0].set_title(
-        "Complementary filter simulation, synthetic hand motion with noise "
+        "Complementary filter simulation, simulated hand motion with noise "
         "and gyro bias\n"
         f"tau {TAU_S:g} s at 200 Hz, roll RMSE {results['roll_rmse_deg']} deg, "
         f"pitch RMSE {results['pitch_rmse_deg']} deg",

@@ -42,7 +42,7 @@ ServoTask (PWM, 50 Hz)    tilt to joint map, slew limit, 3x SG90
 ## Simulation results
 
 `tools/simulate_filter.py` drives the exact firmware filter with a
-synthetic hand motion (roll swinging +/-35 degrees, pitch +/-25
+simulated hand motion (roll swinging +/-35 degrees, pitch +/-25
 degrees), sensor noise, a constant gyro bias and MPU-6050 register
 quantization. Measured from that run, in
 [`docs/simulation_results.json`](docs/simulation_results.json):
@@ -120,3 +120,9 @@ platformio.ini          Blue Pill build configuration
 
 Story page: https://dwijjoshi14.github.io/#/work/imu-robotic-arm ·
 Portfolio: https://dwijjoshi14.github.io/
+
+## CAD model and simulation
+
+![Simulation](docs/simulation.gif)
+
+CAD modelled and simulation tested: roll RMSE 0.147 degrees and pitch RMSE 0.122 degrees in filter simulation. The portfolio CAD model is in [`cad/`](cad/): a parametric CadQuery assembly with 93 named parts and 44,676 triangles ([`imu-robotic-arm.glb`](cad/imu-robotic-arm.glb), [`imu-robotic-arm.step.gz`](cad/imu-robotic-arm.step.gz)), designed, modelled and validated against its intended extents of 521.5 x 220 x 709.43 mm.
